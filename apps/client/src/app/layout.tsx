@@ -32,6 +32,10 @@ export const metadata: Metadata = {
     "BeatSync Plus turns every device into one synchronized player. Share a room, queue YouTube videos, and listen or watch together in sync. Temporary rooms stay in memory only.",
   keywords: ["music", "sync", "audio", "video", "youtube", "watch party", "collaboration", "real-time"],
   applicationName: "BeatSync Plus",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
