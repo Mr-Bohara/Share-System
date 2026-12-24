@@ -24,9 +24,12 @@ export const DevicesPanel = ({ compact = false }: { compact?: boolean }) => {
   const isHost = currentUser?.isAdmin || false;
 
   return (
-    <section className={cn(compact ? "brand-card-subtle p-4" : "brand-card p-4 sm:p-5")} aria-labelledby="devices-heading">
+    <section
+      className={cn(compact ? "brand-card-subtle p-4" : "brand-card p-4 sm:p-5")}
+      aria-labelledby="devices-heading"
+    >
       <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-7 items-center justify-center rounded-lg bg-cyan-400/10 text-brand-aqua">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary-300">
           <Laptop className="size-4" />
         </span>
         <h2 id="devices-heading" className="font-display text-sm font-semibold tracking-tight">
@@ -126,7 +129,8 @@ export const DevicesPanel = ({ compact = false }: { compact?: boolean }) => {
                       ) : null}
                     </p>
                     <p className="truncate font-mono text-[10px] text-muted-foreground">
-                      {client.clientId.slice(0, 8)} · {client.rtt > 0 ? `${client.rtt.toFixed(0)} ms RTT` : "measuring..."}
+                      {client.clientId.slice(0, 8)} ·{" "}
+                      {client.rtt > 0 ? `${client.rtt.toFixed(0)} ms RTT` : "measuring..."}
                     </p>
                   </div>
                   {client.isAdmin ? (

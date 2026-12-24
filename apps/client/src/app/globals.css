@@ -8,7 +8,7 @@
 
 /* ──────────────────────────────────────────────────────────────
    BeatSync Plus design tokens
-   Ink background · Violet primary · Aqua accent · Warm neutrals
+   Ink background · Gold primary · Warm neutrals
    ────────────────────────────────────────────────────────────── */
 
 @theme inline {
@@ -60,18 +60,18 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
 
-  /* Brand violet scale (replaces old green primary scale) */
-  --color-primary-50: #f3f0ff;
-  --color-primary-100: #e9e3ff;
-  --color-primary-200: #d6ccff;
-  --color-primary-300: #b8a8ff;
-  --color-primary-400: #9b7fff;
-  --color-primary-500: #8b5cf6;
-  --color-primary-600: #7c3aed;
-  --color-primary-700: #6d28d9;
-  --color-primary-800: #5b21b6;
-  --color-primary-900: #4c1d95;
-  --color-primary-950: #2e1065;
+  /* Gold scale. Light steps are for text on ink; dark steps are for text on gold. */
+  --color-primary-50: #1a1406;
+  --color-primary-100: #ffe08a;
+  --color-primary-200: #ffe08a;
+  --color-primary-300: #f5c542;
+  --color-primary-400: #f5c542;
+  --color-primary-500: #f5c542;
+  --color-primary-600: #d9a928;
+  --color-primary-700: #b8891a;
+  --color-primary-800: #8a6410;
+  --color-primary-900: #3a2c0c;
+  --color-primary-950: #1a1406;
 
   --animate-sound-wave-1: sound-wave-1 1.2s ease-in-out infinite;
   --animate-sound-wave-2: sound-wave-2 1.4s ease-in-out infinite;
@@ -82,54 +82,54 @@
 
 :root,
 .dark {
-  --brand-aqua: #22d3ee;
-  --brand-success: #34d399;
-  --brand-warning: #fbbf24;
+  --brand-aqua: #d9a928;
+  --brand-success: #22c55e;
+  --brand-warning: #f5c542;
 
-  --background: #07070c;
-  --foreground: #f5f4fb;
-  --surface: #0d0d16;
-  --surface-raised: #13131f;
+  --background: #0b0b0d;
+  --foreground: #f5f5f5;
+  --surface: #121216;
+  --surface-raised: #222229;
 
-  --card: #10101b;
-  --card-foreground: #f5f4fb;
-  --popover: #12121e;
-  --popover-foreground: #f5f4fb;
+  --card: #19191f;
+  --card-foreground: #f5f5f5;
+  --popover: #19191f;
+  --popover-foreground: #f5f5f5;
 
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
+  --primary: #f5c542;
+  --primary-foreground: #1a1406;
 
-  --secondary: #191927;
-  --secondary-foreground: #ece9fb;
-  --muted: #151522;
-  --muted-foreground: #9a99b3;
+  --secondary: #222229;
+  --secondary-foreground: #f5f5f5;
+  --muted: #121216;
+  --muted-foreground: #a1a1aa;
 
-  --accent: #1d1a31;
-  --accent-foreground: #e9e3ff;
+  --accent: #222229;
+  --accent-foreground: #ffe08a;
 
-  --destructive: #f87171;
-  --destructive-foreground: #fee2e2;
+  --destructive: #ef4444;
+  --destructive-foreground: #fff1f2;
 
-  --border: #232236;
-  --input: #2a2942;
-  --ring: #8b5cf6;
+  --border: #303036;
+  --input: #303036;
+  --ring: #f5c542;
 
-  --chart-1: #8b5cf6;
-  --chart-2: #22d3ee;
-  --chart-3: #34d399;
-  --chart-4: #fbbf24;
-  --chart-5: #f472b6;
+  --chart-1: #f5c542;
+  --chart-2: #d9a928;
+  --chart-3: #22c55e;
+  --chart-4: #ffe08a;
+  --chart-5: #a1a1aa;
 
   --radius: 0.875rem;
 
-  --sidebar: #0b0b14;
-  --sidebar-foreground: #f5f4fb;
-  --sidebar-primary: #8b5cf6;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a1829;
-  --sidebar-accent-foreground: #f5f4fb;
-  --sidebar-border: #232236;
-  --sidebar-ring: #8b5cf6;
+  --sidebar: #0b0b0d;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #f5c542;
+  --sidebar-primary-foreground: #1a1406;
+  --sidebar-accent: #222229;
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: #303036;
+  --sidebar-ring: #f5c542;
 }
 
 /* Dynamic viewport height class */
@@ -157,14 +157,12 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(1100px 520px at 12% -10%, rgb(139 92 246 / 0.14), transparent 60%),
-      radial-gradient(900px 520px at 108% 0%, rgb(34 211 238 / 0.08), transparent 55%);
+    background-image: radial-gradient(900px 420px at 50% -12%, rgb(245 197 66 / 0.07), transparent 62%);
     background-attachment: fixed;
   }
   ::selection {
-    background: rgb(139 92 246 / 0.45);
-    color: #fff;
+    background: rgb(245 197 66 / 0.85);
+    color: #1a1406;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -175,7 +173,7 @@
 @layer components {
   /* Soft elevated card used across the branded surfaces */
   .brand-card {
-    @apply rounded-2xl border border-white/[0.07] bg-[#10101b]/85 shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset,0_18px_40px_-24px_rgba(0,0,0,0.8)] backdrop-blur-xl;
+    @apply rounded-2xl border border-border bg-card shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset];
   }
 
   .brand-card-subtle {
@@ -187,14 +185,14 @@
   }
 
   .brand-gradient-text {
-    background: linear-gradient(100deg, #ffffff 10%, #c4b5fd 52%, #67e8f9 100%);
+    background: linear-gradient(100deg, #ffffff 8%, #ffe08a 48%, #d9a928 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .brand-btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-12px_rgba(139,92,246,0.9)] transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors duration-200 hover:bg-primary-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .brand-btn-secondary {

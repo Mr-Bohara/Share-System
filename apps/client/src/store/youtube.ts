@@ -16,6 +16,10 @@ const VOLUME_STORAGE_KEY = "beatsync-youtube-device-volume";
 const DEFAULT_VOLUME = 0.8;
 const SYNC_LEAD_MS = 200;
 const DRIFT_TOLERANCE_SECONDS = 1.5;
+/** Wait so a following scheduled play/pause/seek can cancel a state-only reconcile. */
+const STATE_RECONCILE_DELAY_MS = 80;
+/** Ignore further drift seeks briefly after a seek, so buffering cannot loop. */
+const DRIFT_COOLDOWN_MS = 5000;
 
 // ── Module-level playback sync helpers ─────────────────────────────
 interface PendingSync {
@@ -27,11 +31,13 @@ interface PendingSync {
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let autoplayCheckTimer: ReturnType<typeof setTimeout> | null = null;
+let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 let addTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSync: PendingSync | null = null;
 let loadedVideoId: string | null = null;
 let endedReportedFor: string | null = null;
 let errorReportedFor: string | null = null;
+let lastDriftCorrectionAt = 0;
 
 const loadLocalVolume = (): number => {
   try {
@@ -120,11 +126,7 @@ interface YouTubeStore extends YouTubeStoreValues {
     serverTimeToExecute: number;
   }) => void;
   handleScheduledPause: (data: { positionSeconds: number; serverTimeToExecute: number }) => void;
-  handleScheduledSeek: (data: {
-    trackId: string;
-    positionSeconds: number;
-    serverTimeToExecute: number;
-  }) => void;
+  handleScheduledSeek: (data: { trackId: string; positionSeconds: number; serverTimeToExecute: number }) => void;
 }
 
 export const useYouTubeStore = create<YouTubeStore>((set, get) => {
@@ -137,6 +139,10 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
       clearTimeout(autoplayCheckTimer);
       autoplayCheckTimer = null;
     }
+    if (reconcileTimer) {
+      clearTimeout(reconcileTimer);
+      reconcileTimer = null;
+    }
   };
 
   const executeSync = (sync: PendingSync) => {
@@ -147,6 +153,7 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
       return;
     }
     pendingSync = null;
+    lastDriftCorrectionAt = Date.now();
 
     youtubePlayer.setVolume(state.localVolume);
 
@@ -381,7 +388,12 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
         if (waitMs <= 5) {
           executeSync(overdueSync);
         } else {
-          scheduleSync(overdueSync.track, overdueSync.targetServerTime, overdueSync.positionAtTarget, overdueSync.shouldPlay);
+          scheduleSync(
+            overdueSync.track,
+            overdueSync.targetServerTime,
+            overdueSync.positionAtTarget,
+            overdueSync.shouldPlay
+          );
         }
         return;
       }
@@ -408,9 +420,12 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
         const state = get();
         set({ isBuffering: false, needsUserGesture: false });
         if (state.isPlaying && state.stateServerTime > 0) {
+          const now = Date.now();
+          if (now - lastDriftCorrectionAt < DRIFT_COOLDOWN_MS) return;
           const expected = state.getExpectedPosition();
           const actual = youtubePlayer.getCurrentTime();
           if (Math.abs(actual - expected) > DRIFT_TOLERANCE_SECONDS) {
+            lastDriftCorrectionAt = now;
             youtubePlayer.seek(expected);
           }
         }
@@ -443,26 +458,38 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
     // ── Server messages ───────────────────────────────────────────
     applyState: (state) => {
       const serverNow = getServerNow();
+      const previous = get();
       const current = state.currentTrackId
         ? (state.queue.find((track) => track.trackId === state.currentTrackId) ?? null)
         : null;
 
-      const previousTrackId = get().currentTrackId;
-      if (previousTrackId !== (current?.trackId ?? null)) {
+      const nextTrackId = current?.trackId ?? null;
+      const nextPlaying = state.isPlaying && !!current;
+      if (previous.currentTrackId !== nextTrackId) {
         endedReportedFor = null;
         errorReportedFor = null;
       }
 
+      const localExpected = previous.isPlaying ? previous.getExpectedPosition() : previous.positionSeconds;
+      const remoteExpected = nextPlaying
+        ? Math.max(0, state.positionSeconds + Math.max(0, (serverNow - state.serverTime) / 1000))
+        : state.positionSeconds;
+      // Queue edits and error flags broadcast a full snapshot. Seeking on those
+      // messages restarts the YouTube buffer even though playback did not change.
+      const playbackUnchanged =
+        previous.currentTrackId === nextTrackId &&
+        previous.isPlaying === nextPlaying &&
+        (nextTrackId === null || loadedVideoId === current?.videoId) &&
+        Math.abs(localExpected - remoteExpected) <= DRIFT_TOLERANCE_SECONDS;
+
       set({
         queue: state.queue,
-        currentTrackId: current?.trackId ?? null,
-        isPlaying: state.isPlaying && !!current,
+        currentTrackId: nextTrackId,
+        isPlaying: nextPlaying,
         positionSeconds: state.positionSeconds,
         stateServerTime: state.serverTime,
         isAdding: false,
-        ...(current
-          ? {}
-          : { playerError: null, needsUserGesture: false, isBuffering: false }),
+        ...(current ? {} : { playerError: null, needsUserGesture: false, isBuffering: false }),
       });
 
       if (addTimeoutTimer) {
@@ -470,24 +497,30 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
         addTimeoutTimer = null;
       }
 
-      if (!current) {
-        clearSyncTimers();
-        pendingSync = null;
-        loadedVideoId = null;
-        youtubePlayer.pause();
-        return;
-      }
+      if (playbackUnchanged) return;
 
-      if (state.isPlaying) {
+      if (nextPlaying) {
         set({ playerError: null });
       }
 
-      // Reconcile the local player with the authoritative snapshot.
-      // Target a moment slightly in the future so the seek/play lands together.
-      const targetServerTime = serverNow + SYNC_LEAD_MS;
-      const elapsedSeconds = state.isPlaying ? Math.max(0, (targetServerTime - state.serverTime) / 1000) : 0;
-      const positionAtTarget = Math.max(0, state.positionSeconds + elapsedSeconds);
-      scheduleSync(current, targetServerTime, positionAtTarget, state.isPlaying);
+      // Play, pause, and seek also send a scheduled command right after this
+      // snapshot. Wait briefly so that command can replace this reconcile and
+      // the player is seeked once.
+      clearSyncTimers();
+      pendingSync = null;
+      reconcileTimer = setTimeout(() => {
+        reconcileTimer = null;
+        const latest = get();
+        const track = latest.getCurrentTrack();
+        if (!track) {
+          loadedVideoId = null;
+          youtubePlayer.pause();
+          return;
+        }
+        const targetServerTime = getServerNow() + SYNC_LEAD_MS;
+        const elapsedSeconds = latest.isPlaying ? Math.max(0, (targetServerTime - latest.stateServerTime) / 1000) : 0;
+        scheduleSync(track, targetServerTime, Math.max(0, latest.positionSeconds + elapsedSeconds), latest.isPlaying);
+      }, STATE_RECONCILE_DELAY_MS);
     },
 
     handleScheduledPlay: ({ trackId, videoId, positionSeconds, serverTimeToExecute }) => {
@@ -497,13 +530,12 @@ export const useYouTubeStore = create<YouTubeStore>((set, get) => {
         errorReportedFor = null;
       }
 
-      const track: YouTubeTrackType =
-        get().queue.find((item) => item.trackId === trackId) ?? {
-          trackId,
-          videoId,
-          title: `YouTube video ${videoId}`,
-          unavailable: false,
-        };
+      const track: YouTubeTrackType = get().queue.find((item) => item.trackId === trackId) ?? {
+        trackId,
+        videoId,
+        title: `YouTube video ${videoId}`,
+        unavailable: false,
+      };
 
       set({
         currentTrackId: trackId,

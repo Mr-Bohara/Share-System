@@ -2,6 +2,24 @@
 
 All notable changes to BeatSync Plus are listed here.
 
+## [1.1.0] - 2026-12-25
+
+### Changed
+
+- Replaced the violet and aqua theme with a dark ink and gold palette. Gold is
+  used for actions, focus, and the wordmark. Page backgrounds stay near-black.
+- Solid cards replace blurred glass panels so scrolling the room costs less paint.
+- YouTube playback no longer seeks the player on every room snapshot. Queue
+  edits and error flags update the list only. A scheduled play, pause, or seek
+  cancels that snapshot reconcile so the player is moved once.
+- Drift correction waits five seconds between seeks so a buffering player cannot
+  seek itself in a loop.
+- The player status label says "YouTube buffering" while the IFrame player is
+  buffering, separate from clock sync.
+- Queue add, reorder, and remove controls stay disabled when the member cannot
+  change playback.
+- The app icon and wordmark use the gold mark. Manifest theme color is `#0B0B0D`.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

@@ -8,24 +8,13 @@ import { youtubePlayer } from "@/lib/youtube/player";
 import { useCanMutate, useGlobalStore } from "@/store/global";
 import { useYouTubeStore } from "@/store/youtube";
 import { PlaybackControlsPermissionsEnum } from "@beatsync/shared";
-import {
-  AlertTriangle,
-  Loader2,
-  MonitorPlay,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-  Volume2,
-} from "lucide-react";
+import { AlertTriangle, Loader2, MonitorPlay, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const PLAYER_CONTAINER_ID = "yt-player-container";
 
 const PlayerOverlay = ({ children }: { children: React.ReactNode }) => (
-  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#07070c]/85 px-4 backdrop-blur-sm">
-    {children}
-  </div>
+  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0B0B0D]/88 px-4">{children}</div>
 );
 
 const transportButtonClass =
@@ -116,8 +105,11 @@ export const PlayerStage = () => {
         </div>
         <div className="ml-auto flex items-center gap-2 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1">
-            <StatusDot tone={isPlaying && isSynced ? "success" : "neutral"} pulse={isPlaying} />
-            {isPlaying ? "Playing in sync" : currentTrack ? "Paused" : "Idle"}
+            <StatusDot
+              tone={isBuffering ? "warning" : isPlaying && isSynced ? "success" : "neutral"}
+              pulse={isPlaying && !isBuffering}
+            />
+            {isBuffering ? "YouTube buffering" : isPlaying ? "Playing in sync" : currentTrack ? "Paused" : "Idle"}
           </span>
           <span className="hidden rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 sm:inline">
             {hostLabel}
@@ -186,11 +178,7 @@ export const PlayerStage = () => {
             <PlayerOverlay>
               <div className="px-4 text-center">
                 <p className="mb-3 text-sm text-foreground">Your browser blocked video autoplay.</p>
-                <Button
-                  size="sm"
-                  className="rounded-full"
-                  onClick={() => useYouTubeStore.getState().enablePlayback()}
-                >
+                <Button size="sm" className="rounded-full" onClick={() => useYouTubeStore.getState().enablePlayback()}>
                   <Play className="size-4" />
                   Click to start video
                 </Button>
@@ -202,7 +190,7 @@ export const PlayerStage = () => {
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40">
               <div className="flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs text-white">
                 <Loader2 className="size-3.5 animate-spin" />
-                Buffering...
+                YouTube is buffering this video
               </div>
             </div>
           ) : null}
@@ -250,7 +238,10 @@ export const PlayerStage = () => {
           <button
             type="button"
             aria-label={isPlaying ? "Pause video" : "Play video"}
-            className={cn(transportButtonClass, "border-transparent bg-white text-black hover:border-transparent hover:bg-white/90")}
+            className={cn(
+              transportButtonClass,
+              "border-transparent bg-primary text-primary-foreground hover:border-transparent hover:bg-primary-600"
+            )}
             disabled={!canMutate || queue.length === 0}
             onClick={() => {
               const state = useYouTubeStore.getState();

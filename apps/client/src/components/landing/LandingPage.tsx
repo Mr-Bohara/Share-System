@@ -7,16 +7,7 @@ import { generateName } from "@/lib/randomNames";
 import { useRoomStore } from "@/store/room";
 import { fetchActiveRooms } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AudioLines,
-  Clock3,
-  ListMusic,
-  MonitorPlay,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Waves,
-} from "lucide-react";
+import { AudioLines, Clock3, ListMusic, MonitorPlay, ShieldCheck, Sparkles, Users, Waves } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -85,8 +76,7 @@ export const LandingPage = () => {
             className="pointer-events-none absolute inset-0 -z-10"
             aria-hidden="true"
             style={{
-              background:
-                "radial-gradient(600px 320px at 18% 0%, rgba(139,92,246,0.28), transparent 65%), radial-gradient(520px 320px at 86% 12%, rgba(34,211,238,0.16), transparent 60%)",
+              background: "radial-gradient(520px 280px at 18% 0%, rgba(245,197,66,0.16), transparent 68%)",
             }}
           />
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
@@ -135,7 +125,7 @@ export const LandingPage = () => {
                     <Users className="size-3.5" /> 4 online
                   </div>
                 </div>
-                <div className="flex aspect-video items-center justify-center rounded-xl border border-white/[0.06] bg-gradient-to-br from-primary-900/60 via-[#0b0b16] to-cyan-900/30">
+                <div className="flex aspect-video items-center justify-center rounded-xl border border-border bg-[#0B0B0D]">
                   <div className="flex flex-col items-center gap-3">
                     <span className="flex size-14 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur">
                       <span className="ml-1 block size-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-white" />
@@ -150,20 +140,24 @@ export const LandingPage = () => {
                   <span className="font-mono text-[11px] text-muted-foreground">1:42 / 3:33</span>
                 </div>
                 <div className="mt-3 space-y-1.5">
-                  {["Neon Skyline — Midnight Drive", "Afterglow — Slow Motion", "Low Tide — Paper Planes"].map((track, i) => (
-                    <div
-                      key={track}
-                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-xs ${
-                        i === 0
-                          ? "border-primary/40 bg-primary/10 text-foreground"
-                          : "border-white/[0.05] bg-white/[0.02] text-muted-foreground"
-                      }`}
-                    >
-                      <span className="font-mono text-[10px] text-muted-foreground/70">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="truncate">{track}</span>
-                      {i === 0 ? <StatusDot tone="success" pulse className="ml-auto" /> : null}
-                    </div>
-                  ))}
+                  {["Neon Skyline — Midnight Drive", "Afterglow — Slow Motion", "Low Tide — Paper Planes"].map(
+                    (track, i) => (
+                      <div
+                        key={track}
+                        className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-xs ${
+                          i === 0
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-white/[0.05] bg-white/[0.02] text-muted-foreground"
+                        }`}
+                      >
+                        <span className="font-mono text-[10px] text-muted-foreground/70">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="truncate">{track}</span>
+                        {i === 0 ? <StatusDot tone="success" pulse className="ml-auto" /> : null}
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
             </div>

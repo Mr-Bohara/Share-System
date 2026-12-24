@@ -85,7 +85,7 @@ export const SpatialAudioBackground = () => {
           ease: "easeInOut",
           delay: 1,
         }}
-        className="fixed top-[30%] left-[30%] w-[15vw] h-[15vw] rounded-full bg-cyan-500/20 blur-2xl pointer-events-none -z-10"
+        className="fixed top-[30%] left-[30%] w-[15vw] h-[15vw] rounded-full bg-primary/10 blur-3xl pointer-events-none -z-10"
       />
 
       <motion.div

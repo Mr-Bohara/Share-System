@@ -65,16 +65,18 @@ export const YouTubeQueuePanel = () => {
           <Input
             value={urlInput}
             onChange={(event) => setUrlInput(event.target.value)}
-            placeholder="Paste a YouTube video, Shorts, Music, or playlist URL"
+            placeholder={
+              canMutate ? "Paste a YouTube video, Shorts, Music, or playlist URL" : "Only the host can add videos"
+            }
             aria-label="YouTube URL"
-            className="h-10 rounded-xl border-white/10 bg-white/[0.035] text-sm"
-            disabled={isAdding}
+            className="h-10 rounded-xl border-border bg-background text-sm"
+            disabled={isAdding || !canMutate}
           />
           <Button
             type="submit"
             size="sm"
             className="h-10 shrink-0 rounded-xl px-4"
-            disabled={isAdding || !urlInput.trim()}
+            disabled={isAdding || !canMutate || !urlInput.trim()}
           >
             {isAdding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
             {isAdding ? "Adding" : "Add"}
@@ -149,7 +151,7 @@ export const YouTubeQueuePanel = () => {
                       aria-label="Move up"
                       title="Move up"
                       className={iconButtonClass}
-                      disabled={index === 0}
+                      disabled={!canMutate || index === 0}
                       onClick={() => useYouTubeStore.getState().moveTrack(track.trackId, -1)}
                     >
                       <ChevronUp className="size-3.5" />
@@ -159,7 +161,7 @@ export const YouTubeQueuePanel = () => {
                       aria-label="Move down"
                       title="Move down"
                       className={iconButtonClass}
-                      disabled={index === queue.length - 1}
+                      disabled={!canMutate || index === queue.length - 1}
                       onClick={() => useYouTubeStore.getState().moveTrack(track.trackId, 1)}
                     >
                       <ChevronDown className="size-3.5" />
@@ -169,6 +171,7 @@ export const YouTubeQueuePanel = () => {
                       aria-label="Remove from queue"
                       title="Remove from queue"
                       className={cn(iconButtonClass, "hover:text-red-400")}
+                      disabled={!canMutate}
                       onClick={() => useYouTubeStore.getState().removeTrack(track.trackId)}
                     >
                       <Trash2 className="size-3.5" />

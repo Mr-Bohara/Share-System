@@ -30,7 +30,8 @@ brand and responsive UI, and security hardening.
 - **Private by default**: No accounts, no permanent media storage, analytics off
   by default, rate-limited WebSocket actions, and validated inputs.
 - **Responsive UI**: Desktop three-column layout and mobile/tablet tabs for
-  Listen, Audio, People, and Chat.
+  Listen, Audio, People, and Chat. Dark ink surfaces with gold accents for
+  primary actions.
 - **Share room**: Room code, link, QR code, and native device share.
 
 | Listening room (desktop) | Share dialog |
