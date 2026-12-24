@@ -3,21 +3,21 @@
 ## Direction
 
 Modern, premium, minimal, music-oriented, responsive, and consistent. The
-interface uses a dark "listening room at night" look: deep ink surfaces, violet
-energy, aqua highlights, soft glass cards, and generous spacing. No visual
-identity is copied from another product.
+interface uses a dark listening-room look: near-black surfaces, gold for
+actions and focus, and warm gray text. Gold is an accent, not a page fill. No
+visual identity is copied from another product.
 
 ## Brand name
 
 Always written **BeatSync Plus**. The wordmark shows "BeatSync" with a small
-"Plus" pill in violet.
+"Plus" pill in gold.
 
 ## Logo
 
 - File: `apps/client/src/components/brand/Logo.tsx` (`BrandMark`, `BrandWordmark`, `BrandLogo`).
 - Asset: `apps/client/src/app/icon.svg` and `apps/client/public/icon.svg` (app icon / manifest).
-- Shape: a rounded square tile with a violet gradient and four equalizer bars
-  in white-to-aqua. A small aqua dot sits above the last bar (the "plus").
+- Shape: a dark rounded square with a gold stroke, four dark equalizer bars,
+  and a small gold dot above the last bar (the "plus").
 - Clear space: at least the height of one bar around the mark.
 - Minimum size: 20 px for the mark, 28 px in headers.
 - The mark works on the dark background only. Do not stretch or recolor it.
@@ -29,26 +29,26 @@ Tailwind via `@theme inline`.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--background` | `#07070c` | Page background (ink) |
-| `--surface` / `--surface-raised` | `#0d0d16` / `#13131f` | Subtle panels |
-| `--card` | `#10101b` | Cards, dialogs |
-| `--foreground` | `#f5f4fb` | Primary text |
-| `--muted-foreground` | `#9a99b3` | Secondary text |
-| `--primary` | `#8b5cf6` | Actions, active states (violet) |
-| `--primary-200` / `300` / `400` | `#d6ccff` / `#b8a8ff` / `#9b7fff` | Accent text, icons |
-| `--brand-aqua` | `#22d3ee` | Sync/device accents, logo dot |
-| `--brand-success` | `#34d399` | Synced / online / playing |
-| `--brand-warning` | `#fbbf24` | Buffering / warning / host badge |
-| `--destructive` | `#f87171` | Errors, end session |
-| `--border` / `--input` | `#232236` / `#2a2942` | Hairlines and fields |
-| `--ring` | `#8b5cf6` | Focus ring |
-
-The old green `primary-50…950` scale was replaced with a violet scale
-(`#f3f0ff` → `#2e1065`) so existing components match the new brand.
+| `--background` | `#0B0B0D` | Page background |
+| `--surface` | `#121216` | Secondary background |
+| `--card` | `#19191F` | Cards, dialogs |
+| `--surface-raised` | `#222229` | Elevated surface |
+| `--foreground` | `#F5F5F5` | Primary text |
+| `--muted-foreground` | `#A1A1AA` | Secondary text |
+| `--primary` | `#F5C542` | Primary actions (gold) |
+| `--primary-foreground` | `#1A1406` | Text on gold buttons |
+| `--primary-600` | `#D9A928` | Pressed / secondary gold |
+| `--primary-200` | `#FFE08A` | Soft gold text and icons |
+| `--brand-aqua` | `#D9A928` | Legacy token, now secondary gold |
+| `--brand-success` | `#22C55E` | Synced / online / playing |
+| `--brand-warning` | `#F5C542` | Buffering / warning |
+| `--destructive` | `#EF4444` | Errors, end session |
+| `--border` / `--input` | `#303036` | Hairlines and fields |
+| `--ring` | `#F5C542` | Focus ring |
 
 Rules:
-- Use violet for one primary action per view.
-- Use aqua, success, and warning only for status.
+- Use gold for one primary action per view. Do not paint large regions gold.
+- Use success for synced or online, and the buffering label for YouTube buffer.
 - Text contrast meets WCAG AA on the ink surfaces.
 - Never place text on the gradient mark or on the hero glow without a solid surface.
 
@@ -73,7 +73,7 @@ Scale:
 
 - Library: `lucide-react` (already in the project).
 - Sizes: 16 px inline, 20 px in cards/buttons, 24 px section marks. Stroke is the library default (1.5–2).
-- Icon tiles use a 28 px rounded-lg background with a tinted icon (violet, aqua, amber, red).
+- Icon tiles use a 28 px rounded-lg background with a tinted gold, green, or red icon.
 - Every icon-only button has an `aria-label` and a `title`.
 
 ## Spacing, radius, surfaces
@@ -81,13 +81,13 @@ Scale:
 - Base spacing grid: 4 px. Cards use 16–20 px padding (`p-4`, `p-5`), gaps 12–16 px.
 - Radius: pills for actions (`rounded-full`), 12–16 px for panels (`rounded-xl` / `rounded-2xl`), 8–10 px for list rows.
 - Surface classes:
-  - `.brand-card`: main glass panel (border white/7%, `#10101b`/85, soft shadow, blur).
+  - `.brand-card`: solid card (`#19191F`, 1 px border, no backdrop blur).
   - `.brand-card-subtle`: inner panels on dark background.
   - `.brand-btn-primary` / `.brand-btn-secondary`: pill buttons (44 px tall).
   - `.brand-input`: 44 px rounded input.
   - `.brand-icon-btn`: 36 px round icon button.
   - `.brand-eyebrow`: small uppercase label.
-  - `.brand-gradient-text`: white → violet → aqua headline gradient.
+  - `.brand-gradient-text`: white → soft gold → gold headline.
 
 ## Component design system
 
