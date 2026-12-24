@@ -31,17 +31,23 @@ export const ActiveRooms = () => {
   };
 
   if (!discoverRooms || discoverRooms.length === 0) {
-    return null;
+    return (
+      <div className="brand-card-subtle flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+        <Users2 className="size-5 text-muted-foreground" />
+        <p className="text-sm font-medium text-foreground">No rooms are playing right now</p>
+        <p className="text-xs text-muted-foreground">Create a room and start the first listening session.</p>
+      </div>
+    );
   }
 
   return (
     <motion.div
-      className="mt-12 w-full max-w-[32rem] mb-32"
+      className="w-full"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
     >
-      <h3 className="text-xs font-medium text-neutral-500 mb-1.5 uppercase tracking-[0.1em]">Playing Now</h3>
+      <h3 className="text-xs font-medium text-neutral-500 mb-1.5 uppercase tracking-[0.1em]">Playing now</h3>
       <div className="space-y-1">
         <AnimatePresence initial={true}>
           {discoverRooms.map((room, index) => (
@@ -77,7 +83,7 @@ export const ActiveRooms = () => {
                 },
               }}
               className={cn(
-                "group relative rounded-md p-3 -mx-3",
+                "group relative cursor-pointer rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 transition-colors hover:border-white/15 hover:bg-white/[0.04]",
                 "hover:bg-white/[0.05] transition-colors duration-200 cursor-pointer"
               )}
               onClick={() => handleJoinRoom(room.roomId)}

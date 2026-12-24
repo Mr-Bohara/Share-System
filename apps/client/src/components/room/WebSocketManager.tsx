@@ -61,14 +61,16 @@ export const WebSocketManager = ({ roomId, username }: WebSocketManagerProps) =>
     const SOCKET_URL = `${getWsUrl()}?roomId=${roomId}&username=${username}&clientId=${clientId}${adminParam}${creatorParam}`;
     console.log("Creating new WS connection to", SOCKET_URL);
 
-    // Clear previous connection if it exists
-    if (socket) {
+    // Clear previous connection if it exists. Read it from the store so this
+    // function never modifies a value returned by a React hook selector.
+    const previousSocket = useGlobalStore.getState().socket;
+    if (previousSocket) {
       console.log("Clearing previous connection");
-      socket.onclose = () => {};
-      socket.onerror = () => {};
-      socket.onmessage = () => {};
-      socket.onopen = () => {};
-      socket.close();
+      previousSocket.onclose = () => {};
+      previousSocket.onerror = () => {};
+      previousSocket.onmessage = () => {};
+      previousSocket.onopen = () => {};
+      previousSocket.close();
     }
 
     const ws = new WebSocket(SOCKET_URL);
@@ -110,6 +112,11 @@ export const WebSocketManager = ({ roomId, username }: WebSocketManagerProps) =>
       console.log("Websocket closed unexpectedly");
       // Stop NTP heartbeat
       stopHeartbeat();
+
+      // The room ended (host end, cleanup, or shutdown): do not reconnect.
+      if (useGlobalStore.getState().sessionEnded) {
+        return;
+      }
 
       // Clear NTP measurements on new connection to avoid stale data
       useGlobalStore.getState().onConnectionReset();

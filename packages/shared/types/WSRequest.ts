@@ -36,6 +36,19 @@ export const ClientActionEnum = z.enum([
   "SET_METRONOME", // Toggle metronome on/off for all clients
   "SET_LOW_PASS_FREQ", // Set low-pass filter cutoff frequency
   "LIVENESS_PONG", // Liveness reply to a server LIVENESS_PING
+  "END_SESSION", // Host ends the room session (BeatSync Plus)
+  // YouTube (BeatSync Plus)
+  "YT_ADD_VIDEO", // Add one YouTube video to the shared YouTube queue
+  "YT_ADD_PLAYLIST", // Import a YouTube playlist into the shared queue
+  "YT_REMOVE_TRACK", // Remove a YouTube track from the queue
+  "YT_REORDER_QUEUE", // Reorder YouTube tracks
+  "YT_PLAY", // Start or resume YouTube playback
+  "YT_PAUSE", // Pause YouTube playback
+  "YT_SEEK", // Seek the current YouTube video
+  "YT_NEXT", // Skip to the next YouTube track
+  "YT_PREV", // Go to the previous YouTube track
+  "YT_TRACK_ENDED", // Client reports the current video ended
+  "YT_TRACK_ERROR", // Client reports a player error (unavailable or blocked embed)
 ]);
 
 export const NTPRequestPacketSchema = z.object({
@@ -166,6 +179,78 @@ export const LivenessPongSchema = z.object({
   type: z.literal(ClientActionEnum.enum.LIVENESS_PONG),
 });
 
+// ── YouTube (BeatSync Plus) ───────────────────────────────────────
+export const YtAddVideoSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_ADD_VIDEO),
+  url: z.string().min(1).max(2048),
+});
+export type YtAddVideoType = z.infer<typeof YtAddVideoSchema>;
+
+export const YtAddPlaylistSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_ADD_PLAYLIST),
+  url: z.string().min(1).max(2048),
+});
+export type YtAddPlaylistType = z.infer<typeof YtAddPlaylistSchema>;
+
+export const YtRemoveTrackSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_REMOVE_TRACK),
+  trackId: z.string().min(1),
+});
+export type YtRemoveTrackType = z.infer<typeof YtRemoveTrackSchema>;
+
+export const YtReorderQueueSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_REORDER_QUEUE),
+  trackIds: z.array(z.string().min(1)).min(1),
+});
+export type YtReorderQueueType = z.infer<typeof YtReorderQueueSchema>;
+
+export const YtPlaySchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_PLAY),
+  trackId: z.string().min(1).optional(),
+  positionSeconds: z.number().nonnegative().optional(),
+});
+export type YtPlayType = z.infer<typeof YtPlaySchema>;
+
+export const YtPauseSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_PAUSE),
+  positionSeconds: z.number().nonnegative().optional(),
+});
+export type YtPauseType = z.infer<typeof YtPauseSchema>;
+
+export const YtSeekSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_SEEK),
+  positionSeconds: z.number().nonnegative(),
+});
+export type YtSeekType = z.infer<typeof YtSeekSchema>;
+
+export const YtNextSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_NEXT),
+});
+export type YtNextType = z.infer<typeof YtNextSchema>;
+
+export const YtPrevSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_PREV),
+});
+export type YtPrevType = z.infer<typeof YtPrevSchema>;
+
+export const YtTrackEndedSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_TRACK_ENDED),
+  trackId: z.string().min(1),
+});
+export type YtTrackEndedType = z.infer<typeof YtTrackEndedSchema>;
+
+export const EndSessionSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.END_SESSION),
+});
+export type EndSessionType = z.infer<typeof EndSessionSchema>;
+
+export const YtTrackErrorSchema = z.object({
+  type: z.literal(ClientActionEnum.enum.YT_TRACK_ERROR),
+  trackId: z.string().min(1),
+  code: z.number(),
+});
+export type YtTrackErrorType = z.infer<typeof YtTrackErrorSchema>;
+
 export const WSRequestSchema = z.discriminatedUnion("type", [
   PlayActionSchema,
   PauseActionSchema,
@@ -190,6 +275,18 @@ export const WSRequestSchema = z.discriminatedUnion("type", [
   SetMetronomeSchema,
   SetLowPassFreqSchema,
   LivenessPongSchema,
+  YtAddVideoSchema,
+  YtAddPlaylistSchema,
+  YtRemoveTrackSchema,
+  YtReorderQueueSchema,
+  YtPlaySchema,
+  YtPauseSchema,
+  YtSeekSchema,
+  YtNextSchema,
+  YtPrevSchema,
+  YtTrackEndedSchema,
+  YtTrackErrorSchema,
+  EndSessionSchema,
 ]);
 export type WSRequestType = z.infer<typeof WSRequestSchema>;
 export type PlayActionType = z.infer<typeof PlayActionSchema>;

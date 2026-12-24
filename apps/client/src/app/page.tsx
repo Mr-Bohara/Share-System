@@ -1,5 +1,6 @@
 "use client";
-import { Join } from "@/components/Join";
+
+import { LandingPage } from "@/components/landing/LandingPage";
 import { NewSyncer } from "@/components/NewSyncer";
 import { DEMO_ROOM_ID, IS_DEMO_MODE } from "@/lib/demo";
 import { useChatStore } from "@/store/chat";
@@ -14,8 +15,7 @@ export default function Home() {
 
   useEffect(() => {
     if (IS_DEMO_MODE) return;
-    console.log("resetting stores");
-    // Reset all stores when the main page is loaded
+    // Reset all session stores when the home page is loaded
     resetGlobalStore();
     resetRoomStore();
     resetChatStore();
@@ -25,5 +25,5 @@ export default function Home() {
     return <NewSyncer roomId={DEMO_ROOM_ID} />;
   }
 
-  return <Join />;
+  return <LandingPage />;
 }

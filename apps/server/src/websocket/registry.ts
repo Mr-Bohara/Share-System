@@ -22,12 +22,28 @@ import { handleReorderAudioSources } from "@/websocket/handlers/handleReorderAud
 import { handleSetMetronome } from "@/websocket/handlers/setMetronome";
 import { handleSetLowPassFreq } from "@/websocket/handlers/setLowPassFreq";
 import { handleSync } from "@/websocket/handlers/sync";
+import { handleYtAddVideo } from "@/websocket/handlers/handleYtAddVideo";
+import { handleYtAddPlaylist } from "@/websocket/handlers/handleYtAddPlaylist";
+import { handleYtRemoveTrack } from "@/websocket/handlers/handleYtRemoveTrack";
+import { handleYtReorderQueue } from "@/websocket/handlers/handleYtReorderQueue";
+import { handleYtPlay } from "@/websocket/handlers/handleYtPlay";
+import { handleYtPause } from "@/websocket/handlers/handleYtPause";
+import { handleYtSeek } from "@/websocket/handlers/handleYtSeek";
+import { handleYtNext } from "@/websocket/handlers/handleYtNext";
+import { handleYtPrev } from "@/websocket/handlers/handleYtPrev";
+import { handleYtTrackEnded } from "@/websocket/handlers/handleYtTrackEnded";
+import { handleYtTrackError } from "@/websocket/handlers/handleYtTrackError";
+import { handleEndSession } from "@/websocket/handlers/handleEndSession";
 import type { WebsocketRegistry } from "@/websocket/types";
 
 export const WS_REGISTRY: WebsocketRegistry = {
   [ClientActionEnum.enum.AUDIO_SOURCE_LOADED]: {
     handle: handleAudioSourceLoaded,
     description: "Audio source loaded event",
+  },
+  [ClientActionEnum.enum.END_SESSION]: {
+    handle: handleEndSession,
+    description: "Host ends the room session and clears its temporary data",
   },
   [ClientActionEnum.enum.NTP_REQUEST]: {
     handle: handleNTPRequest,
@@ -132,5 +148,49 @@ export const WS_REGISTRY: WebsocketRegistry = {
   [ClientActionEnum.enum.LIVENESS_PONG]: {
     handle: handleLivenessPong,
     description: "Liveness reply to a server LIVENESS_PING",
+  },
+  [ClientActionEnum.enum.YT_ADD_VIDEO]: {
+    handle: handleYtAddVideo,
+    description: "Add one YouTube video to the shared queue",
+  },
+  [ClientActionEnum.enum.YT_ADD_PLAYLIST]: {
+    handle: handleYtAddPlaylist,
+    description: "Import a YouTube playlist into the shared queue",
+  },
+  [ClientActionEnum.enum.YT_REMOVE_TRACK]: {
+    handle: handleYtRemoveTrack,
+    description: "Remove a track from the shared YouTube queue",
+  },
+  [ClientActionEnum.enum.YT_REORDER_QUEUE]: {
+    handle: handleYtReorderQueue,
+    description: "Reorder the shared YouTube queue",
+  },
+  [ClientActionEnum.enum.YT_PLAY]: {
+    handle: handleYtPlay,
+    description: "Schedule synchronized YouTube play",
+  },
+  [ClientActionEnum.enum.YT_PAUSE]: {
+    handle: handleYtPause,
+    description: "Schedule synchronized YouTube pause",
+  },
+  [ClientActionEnum.enum.YT_SEEK]: {
+    handle: handleYtSeek,
+    description: "Schedule synchronized YouTube seek",
+  },
+  [ClientActionEnum.enum.YT_NEXT]: {
+    handle: handleYtNext,
+    description: "Skip to the next YouTube track",
+  },
+  [ClientActionEnum.enum.YT_PREV]: {
+    handle: handleYtPrev,
+    description: "Go to the previous YouTube track",
+  },
+  [ClientActionEnum.enum.YT_TRACK_ENDED]: {
+    handle: handleYtTrackEnded,
+    description: "Client reports the current YouTube track ended",
+  },
+  [ClientActionEnum.enum.YT_TRACK_ERROR]: {
+    handle: handleYtTrackError,
+    description: "Client reports a YouTube player error",
   },
 };

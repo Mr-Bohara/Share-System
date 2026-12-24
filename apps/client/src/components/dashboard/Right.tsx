@@ -1,46 +1,43 @@
+import { SettingsPanel } from "@/components/room/SettingsPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageCircle, Rotate3D } from "lucide-react";
-import { ScrollArea } from "../ui/scroll-area";
-import { Separator } from "../ui/separator";
+import { MessageCircle, Rotate3D, Settings2 } from "lucide-react";
 import { Chat } from "./right/Chat";
 import { SpatialAudio } from "./right/SpatialAudio";
 
-export const Right = () => {
+/** Right-side workspace tabs: Chat, Studio (spatial audio), Settings. */
+export const Right = ({ showSettings = true }: { showSettings?: boolean }) => {
   return (
-    <div className="w-full lg:w-80 lg:flex-shrink-0 border-l border-neutral-800/50 bg-neutral-900/50 backdrop-blur-md flex flex-col h-full">
-      <Tabs defaultValue="chat" className="flex flex-col h-full">
-        <div className="p-2 pb-0 flex-shrink-0">
-          <TabsList className="bg-neutral-900 w-full">
-            <TabsTrigger value="chat" className="flex-1">
-              <MessageCircle className="h-3.5 w-3.5 mr-1.5" />
-              Chat
+    <Tabs defaultValue="chat" className="brand-card flex min-h-[420px] flex-col overflow-hidden">
+      <div className="p-2">
+        <TabsList className="grid w-full grid-cols-3 rounded-xl border border-white/[0.06] bg-white/[0.03] p-1">
+          <TabsTrigger value="chat" className="gap-1.5 rounded-lg text-xs data-[state=active]:bg-white/10">
+            <MessageCircle className="size-3.5" />
+            Chat
+          </TabsTrigger>
+          <TabsTrigger value="studio" className="gap-1.5 rounded-lg text-xs data-[state=active]:bg-white/10">
+            <Rotate3D className="size-3.5" />
+            Studio
+          </TabsTrigger>
+          {showSettings ? (
+            <TabsTrigger value="settings" className="gap-1.5 rounded-lg text-xs data-[state=active]:bg-white/10">
+              <Settings2 className="size-3.5" />
+              Settings
             </TabsTrigger>
-            <TabsTrigger value="spatial" className="flex-1">
-              <Rotate3D className="h-3.5 w-3.5 mr-1.5" />
-              Spatial
-            </TabsTrigger>
-          </TabsList>
-        </div>
-        <div className="relative">
-          <Separator className="bg-neutral-800/50" />
-          {/* <div
-            className="
-              pointer-events-none
-              absolute left-0 right-0 top-full h-3
-              bg-gradient-to-b from-neutral-900/80 to-transparent
-              transition-opacity duration-300
-            "
-          /> */}
-        </div>
-        <TabsContent value="chat" className="flex-1 overflow-hidden h-full">
-          <Chat />
+          ) : null}
+        </TabsList>
+      </div>
+
+      <TabsContent value="chat" className="relative min-h-[360px] flex-1 overflow-hidden">
+        <Chat />
+      </TabsContent>
+      <TabsContent value="studio" className="min-h-[360px] flex-1 overflow-auto p-3">
+        <SpatialAudio />
+      </TabsContent>
+      {showSettings ? (
+        <TabsContent value="settings" className="min-h-[360px] flex-1 overflow-auto p-3">
+          <SettingsPanel />
         </TabsContent>
-        <TabsContent value="spatial" className="flex-1 overflow-auto h-full">
-          <ScrollArea className="h-full">
-            <SpatialAudio />
-          </ScrollArea>
-        </TabsContent>
-      </Tabs>
-    </div>
+      ) : null}
+    </Tabs>
   );
 };

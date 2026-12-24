@@ -1,0 +1,24 @@
+# BeatSync Plus Caddy reverse proxy (automatic HTTPS).
+# Replace listen.example.com with your domain.
+# Caddy adds X-Forwarded-For automatically; set TRUST_PROXY=1 on the server.
+
+listen.example.com {
+	encode zstd gzip
+
+	# WebSocket endpoint (WSS is automatic on HTTPS)
+	@ws path /ws
+	handle @ws {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Server API routes
+	@api path /health /active-rooms /discover /stats /default /upload/* /audio/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Next.js frontend
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

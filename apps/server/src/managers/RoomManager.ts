@@ -2,6 +2,7 @@ import { calculateScheduleTimeMs, DEFAULT_CLIENT_RTT_MS } from "@/config";
 import { IS_DEMO_MODE } from "@/demo";
 import { deleteObjectsWithPrefix } from "@/lib/r2";
 import { ChatManager } from "@/managers/ChatManager";
+import { YouTubeManager, type YouTubeBackupState } from "@/managers/YouTubeManager";
 import { calculateGainFromDistanceToSource } from "@/spatial";
 import { debounce } from "@/utils/debounce";
 import { sendBroadcast, sendUnicast } from "@/utils/responses";
@@ -20,7 +21,14 @@ import type {
   RoomType,
   WSBroadcastType,
 } from "@beatsync/shared";
-import { ChatMessageSchema, ClientDataSchema, epochNow, LOW_PASS_CONSTANTS, NTP_CONSTANTS } from "@beatsync/shared";
+import {
+  ChatMessageSchema,
+  ClientDataSchema,
+  epochNow,
+  LOW_PASS_CONSTANTS,
+  NTP_CONSTANTS,
+  YouTubeTrackSchema,
+} from "@beatsync/shared";
 import { AudioSourceSchema, GRID } from "@beatsync/shared/types/basic";
 import type { SendLocationSchema } from "@beatsync/shared/types/WSRequest";
 import type { ServerWebSocket } from "bun";
@@ -61,6 +69,14 @@ const RoomBackupSchema = z.object({
     .object({
       messages: z.array(ChatMessageSchema),
       nextMessageId: z.number(),
+    })
+    .optional(),
+  youtube: z
+    .object({
+      queue: z.array(YouTubeTrackSchema),
+      currentTrackId: z.string().nullable(),
+      isPlaying: z.boolean(),
+      positionSeconds: z.number().nonnegative(),
     })
     .optional(),
 });
@@ -126,11 +142,14 @@ export class RoomManager {
   // Map of trackId to job status
   private activeStreamJobs = new Map<string, { status: string }>();
   private chatManager: ChatManager;
+  private youtubeManager: YouTubeManager;
   private serverRef?: BunServer;
 
   // Audio loading state for synchronized playback
   private pendingPlay?: PendingPlayState;
   private demoAudioReadyClients = new Set<string>();
+  /** Last time this room had any member or activity (used by the idle sweep). */
+  private lastActivityAt = Date.now();
   constructor(
     private readonly roomId: string,
     onClientCountChange?: () => void, // To update the global # of clients active
@@ -139,6 +158,7 @@ export class RoomManager {
     this.onClientCountChange = onClientCountChange;
     this.onBecameEmpty = onBecameEmpty;
     this.chatManager = new ChatManager({ roomId });
+    this.youtubeManager = new YouTubeManager(roomId);
     if (IS_DEMO_MODE) {
       this.globalVolume = 0.8;
     }
@@ -149,6 +169,66 @@ export class RoomManager {
    */
   getRoomId(): string {
     return this.roomId;
+  }
+
+  /** Shared YouTube queue and playback state for this room. */
+  getYouTubeManager(): YouTubeManager {
+    return this.youtubeManager;
+  }
+
+  /** Record room activity (member joins, messages, queue changes). */
+  touch(): void {
+    this.lastActivityAt = Date.now();
+  }
+
+  getLastActivityAt(): number {
+    return this.lastActivityAt;
+  }
+
+  /**
+   * Remove stale data for members who disconnected and did not come back within
+   * the reconnect grace period. Active connections are never touched.
+   */
+  pruneDisconnectedClients(graceMs: number, now = Date.now()): number {
+    let removed = 0;
+    for (const [clientId, client] of this.clientData) {
+      if (this.wsConnections.has(clientId)) continue;
+      if (now - client.lastSeenAt > graceMs) {
+        this.clientData.delete(clientId);
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
+  /**
+   * Close every WebSocket in this room and clear per-room timers.
+   * Used when the host ends the session or the server shuts down.
+   */
+  closeAllConnections(code = 1000, reason = "Room ended"): void {
+    this.clearAudioLoadingState();
+    this.cancelCleanup();
+    this.stopSpatialAudio();
+    this.stopHeartbeatChecking();
+    this.clearClientChangeBroadcast();
+    for (const ws of this.wsConnections.values()) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        try {
+          ws.terminate();
+        } catch {
+          // ignore already closed sockets
+        }
+      }
+    }
+    this.wsConnections.clear();
+    this.demoAudioReadyClients.clear();
+  }
+
+  /** Restore saved YouTube state (called by BackupManager). */
+  restoreYouTubeState(state: YouTubeBackupState): void {
+    this.youtubeManager.restoreBackup(state);
   }
 
   clearAudioLoadingState(): void {
@@ -319,6 +399,7 @@ export class RoomManager {
   addClient(ws: ServerWebSocket<WSData>): void {
     // Cancel any pending cleanup since room is active again
     this.cancelCleanup();
+    this.touch();
 
     const { username, clientId } = ws.data;
 
@@ -377,7 +458,9 @@ export class RoomManager {
    */
   removeClient(clientId: string): void {
     // Only remove from wsConnections, keep clientData for rejoin scenarios
+    // (it is pruned after the member reconnect grace period).
     this.wsConnections.delete(clientId);
+    this.touch();
     if (this.demoAudioReadyClients.delete(clientId)) {
       this.debouncedAudioReady();
     }
@@ -442,6 +525,7 @@ export class RoomManager {
    * Add an audio source to the room
    */
   addAudioSource(source: AudioSourceType): AudioSourceType[] {
+    this.touch();
     this.audioSources.push(source);
     return this.audioSources;
   }
@@ -510,6 +594,7 @@ export class RoomManager {
   markClientSeen(clientId: string): void {
     const client = this.clientData.get(clientId);
     if (client) client.lastSeenAt = Date.now();
+    this.touch();
   }
 
   /**
@@ -573,6 +658,7 @@ export class RoomManager {
       throw new Error(`Client ${clientId} not found in room ${this.roomId}`);
     }
 
+    this.touch();
     return this.chatManager.addMessage({ client, text });
   }
 
@@ -993,6 +1079,7 @@ export class RoomManager {
         messages: this.chatManager.getFullHistory(),
         nextMessageId: this.chatManager.getNextMessageId(),
       },
+      youtube: this.youtubeManager.createBackup(),
     };
   }
 
@@ -1045,9 +1132,12 @@ export class RoomManager {
   async cleanup(): Promise<void> {
     console.log(`🧹 Starting room cleanup for room ${this.roomId}...`);
 
-    // Stop any running intervals
+    // Stop any running timers and clear in-memory session state
+    this.cancelCleanup();
+    this.clearAudioLoadingState();
     this.stopSpatialAudio();
     this.stopHeartbeatChecking();
+    this.clearClientChangeBroadcast();
 
     if (!IS_DEMO_MODE) {
       try {

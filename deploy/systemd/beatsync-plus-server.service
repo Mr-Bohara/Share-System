@@ -1,0 +1,29 @@
+[Unit]
+Description=BeatSync Plus backend (Bun HTTP + WebSocket server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=beatsync
+Group=beatsync
+WorkingDirectory=/opt/beatsync-plus/apps/server
+EnvironmentFile=/etc/beatsync-plus/server.env
+ExecStart=/usr/local/bin/bun run dist/index.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+# Server sends ROOM_ENDED and clears rooms on SIGTERM.
+LimitNOFILE=65536
+# Simple resource limits
+MemoryMax=768M
+TasksMax=256
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/beatsync-plus/apps/server/uploads
+
+[Install]
+WantedBy=multi-user.target

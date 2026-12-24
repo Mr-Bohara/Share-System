@@ -1,127 +1,149 @@
+"use client";
+
+import { AudioUploaderMinimal } from "@/components/AudioUploaderMinimal";
+import { Queue } from "@/components/Queue";
+import { DevicesPanel } from "@/components/room/DevicesPanel";
+import { SessionEndedOverlay } from "@/components/room/SessionEndedOverlay";
+import { SettingsPanel } from "@/components/room/SettingsPanel";
+import { TopBar } from "@/components/room/TopBar";
+import { SyncProgress } from "@/components/ui/SyncProgress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlayerStage } from "@/components/youtube/PlayerStage";
+import { YouTubeQueuePanel } from "@/components/youtube/QueuePanel";
 import { useGlobalStore } from "@/store/global";
-import { Library, ListMusic, PartyPopper } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { TopBar } from "../room/TopBar";
-import { SyncProgress } from "../ui/SyncProgress";
+import { useSyncExternalStore } from "react";
+import { ListMusic, MessageCircle, MonitorPlay, Users } from "lucide-react";
 import { BeatFlash } from "./BeatFlash";
 import { Bottom } from "./Bottom";
+import { ConnectedUsersList } from "./ConnectedUsersList";
+import { InlineSearch } from "./InlineSearch";
 import { Left } from "./Left";
-import { Main } from "./Main";
 import { Right } from "./Right";
 
 interface DashboardProps {
   roomId: string;
 }
 
+const DESKTOP_QUERY = "(min-width: 1024px)";
+const subscribeDesktop = (onChange: () => void) => {
+  const mql = window.matchMedia(DESKTOP_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+};
+const getDesktopSnapshot = () => window.matchMedia(DESKTOP_QUERY).matches;
+const getDesktopServerSnapshot = () => true;
+
+/** Render one layout at a time so the YouTube player is never mounted twice. */
+const useIsDesktop = () => useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, getDesktopServerSnapshot);
+
+/** Listening room shell: branded header, player, queue, members, devices, settings. */
 export const Dashboard = ({ roomId }: DashboardProps) => {
   const isSynced = useGlobalStore((state) => state.isSynced);
   const isLoadingAudio = useGlobalStore((state) => state.isInitingSystem);
   const hasUserStartedSystem = useGlobalStore((state) => state.hasUserStartedSystem);
 
+  const isDesktop = useIsDesktop();
   const isReady = isSynced && !isLoadingAudio;
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
   return (
-    <div className="w-full h-dvh flex flex-col text-white bg-neutral-950">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
       <BeatFlash />
-      {/* Top bar: Fixed height */}
+      <SessionEndedOverlay />
+
       <TopBar roomId={roomId} />
 
-      {/* Show SyncProgress during reconnection (when user has already started but lost sync) */}
+      {/* Show SyncProgress during reconnection (when user already started but lost sync) */}
       {!isSynced && hasUserStartedSystem && !isLoadingAudio && <SyncProgress />}
 
       {isReady && (
-        <motion.div
-          className="flex flex-1 flex-col overflow-hidden min-h-0"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          {/* --- DESKTOP LAYOUT (lg+) --- */}
-          <div className="hidden lg:flex lg:flex-1 lg:overflow-hidden min-h-0">
-            <Left className="flex" />
-            <Main />
-            <Right />
+        <>
+          {/* ── Desktop layout (lg+) ─────────────────────────── */}
+          {isDesktop ? (
+          <div className="grid min-h-0 flex-1 overflow-hidden grid-cols-[290px_minmax(0,1fr)_340px] xl:grid-cols-[310px_minmax(0,1fr)_370px]">
+            <aside className="overflow-y-auto border-r border-white/[0.06] bg-black/10 p-4 scrollbar-thin">
+              <Left />
+            </aside>
+
+            <main className="min-w-0 overflow-y-auto p-4 scrollbar-thin xl:p-5">
+              <div className="mx-auto flex max-w-4xl flex-col gap-4">
+                <PlayerStage />
+                <YouTubeQueuePanel />
+              </div>
+            </main>
+
+            <aside className="flex flex-col gap-4 overflow-y-auto border-l border-white/[0.06] bg-black/10 p-4 scrollbar-thin">
+              <DevicesPanel />
+              <Right />
+            </aside>
           </div>
 
-          {/* --- MOBILE LAYOUT (< lg) --- */}
-          <div className="flex flex-1 flex-col lg:hidden min-h-0">
-            <Tabs defaultValue="queue" className="flex-1 flex flex-col overflow-hidden min-h-0">
-              {/* Tab List at the top for mobile */}
-              <TabsList className="shrink-0 grid w-full grid-cols-3 h-12 rounded-none p-0 bg-gradient-to-r from-neutral-950 via-neutral-900 to-neutral-950">
-                <TabsTrigger
-                  value="library"
-                  className="flex-1 data-[state=active]:bg-white/5 data-[state=active]:shadow-none rounded-none text-xs h-full gap-1 text-neutral-400 data-[state=active]:text-white transition-all duration-200"
-                >
-                  <Library size={16} /> Session
+          ) : (
+          /* ── Mobile / tablet layout (< lg) ────────────────── */
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Tabs defaultValue="listen" className="flex min-h-0 flex-1 flex-col">
+              <TabsList className="mx-3 mt-3 grid shrink-0 grid-cols-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-1">
+                <TabsTrigger value="listen" className="gap-1.5 rounded-lg py-2 text-[11px] data-[state=active]:bg-white/10">
+                  <MonitorPlay className="size-4" />
+                  Listen
                 </TabsTrigger>
-                <TabsTrigger
-                  value="queue"
-                  className="flex-1 data-[state=active]:bg-white/5 data-[state=active]:shadow-none rounded-none text-xs h-full gap-1 text-neutral-400 data-[state=active]:text-white transition-all duration-200"
-                >
-                  <ListMusic size={16} /> Music
+                <TabsTrigger value="audio" className="gap-1.5 rounded-lg py-2 text-[11px] data-[state=active]:bg-white/10">
+                  <ListMusic className="size-4" />
+                  Audio
                 </TabsTrigger>
-                <TabsTrigger
-                  value="spatial"
-                  className="flex-1 data-[state=active]:bg-white/5 data-[state=active]:shadow-none rounded-none text-xs h-full gap-1 text-neutral-400 data-[state=active]:text-white transition-all duration-200"
-                >
-                  <PartyPopper className="h-4 w-4" /> Fun
+                <TabsTrigger value="people" className="gap-1.5 rounded-lg py-2 text-[11px] data-[state=active]:bg-white/10">
+                  <Users className="size-4" />
+                  People
+                </TabsTrigger>
+                <TabsTrigger value="chat" className="gap-1.5 rounded-lg py-2 text-[11px] data-[state=active]:bg-white/10">
+                  <MessageCircle className="size-4" />
+                  Chat
                 </TabsTrigger>
               </TabsList>
 
-              {/* Tab Content Area - Scrolls independently */}
-              <AnimatePresence mode="sync">
-                <TabsContent key="library" value="library" className="flex-1 overflow-y-auto mt-0 min-h-0">
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.3 }}
-                    className="h-full"
-                  >
-                    <Left className="flex h-full w-full" />
-                  </motion.div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-3 scrollbar-thin">
+                <TabsContent value="listen" className="mt-0 space-y-4">
+                  <PlayerStage />
+                  <YouTubeQueuePanel />
                 </TabsContent>
-                <TabsContent key="queue" value="queue" className="flex-1 overflow-y-auto mt-0 min-h-0">
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.3 }}
-                    className="h-full"
-                  >
-                    <Main />
-                  </motion.div>
+
+                <TabsContent value="audio" className="mt-0 space-y-4">
+                  <section className="brand-card overflow-hidden" aria-labelledby="mobile-audio-heading">
+                    <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary-200">
+                        <ListMusic className="size-4" />
+                      </span>
+                      <h2 id="mobile-audio-heading" className="font-display text-sm font-semibold tracking-tight">
+                        Audio queue
+                      </h2>
+                    </div>
+                    <div className="space-y-3 p-4">
+                      <InlineSearch />
+                      <Queue />
+                      <AudioUploaderMinimal />
+                    </div>
+                  </section>
+                  <DevicesPanel compact />
                 </TabsContent>
-                <TabsContent key="spatial" value="spatial" className="flex-1 overflow-y-auto mt-0 min-h-0">
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.3 }}
-                    className="h-full"
-                  >
-                    <Right />
-                  </motion.div>
+
+                <TabsContent value="people" className="mt-0 space-y-4">
+                  <section className="brand-card overflow-hidden">
+                    <ConnectedUsersList />
+                  </section>
+                  <DevicesPanel compact />
+                  <SettingsPanel />
                 </TabsContent>
-              </AnimatePresence>
+
+                <TabsContent value="chat" className="mt-0 space-y-4">
+                  <Right showSettings={false} />
+                </TabsContent>
+              </div>
             </Tabs>
           </div>
 
-          {/* Bottom Player: Fixed height, outside the scrollable/tab area */}
+          )}
+          {/* Shared audio player bar (original audio queue playback) */}
           <Bottom />
-        </motion.div>
+        </>
       )}
     </div>
   );

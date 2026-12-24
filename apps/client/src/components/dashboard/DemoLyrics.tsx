@@ -30,8 +30,9 @@ export const DemoLyrics = () => {
 
   useEffect(() => {
     if (!isPlaying || lines.length === 0) {
+      // The component renders nothing while paused. The next tick sets the
+      // current line again when playback resumes.
       lastIdxRef.current = -1;
-      setCurrentIdx(-1);
       return;
     }
 

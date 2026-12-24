@@ -16,6 +16,10 @@ import type { WSResponseContext } from "@/websocket/types";
  */
 export function dispatchWSResponse(data: { response: WSResponseType; context: WSResponseContext }): void {
   const handler = WS_RESPONSE_REGISTRY[data.response.type];
+  if (!handler) {
+    console.warn(`No handler for response type: ${data.response.type}`);
+    return;
+  }
 
   try {
     // @ts-expect-error - response matches the handler keyed by its own type

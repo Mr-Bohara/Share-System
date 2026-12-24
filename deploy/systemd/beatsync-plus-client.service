@@ -1,0 +1,24 @@
+[Unit]
+Description=BeatSync Plus frontend (Next.js)
+After=network-online.target beatsync-plus-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=beatsync
+Group=beatsync
+WorkingDirectory=/opt/beatsync-plus/apps/client
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/bun run start -- -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+MemoryMax=768M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

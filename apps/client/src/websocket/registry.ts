@@ -1,8 +1,10 @@
 import { useChatStore } from "@/store/chat";
 import { useGlobalStore } from "@/store/global";
+import { useYouTubeStore } from "@/store/youtube";
 import { getProbeStats, handleNTPResponse } from "@/utils/ntp";
 import { sendWSRequest } from "@/utils/ws";
 import { ClientActionEnum, ServerActionEnum, type ExtractWSResponseFrom } from "@beatsync/shared";
+import { toast } from "sonner";
 import type { WebsocketResponseRegistry } from "@/websocket/types";
 
 type RoomEvent = ExtractWSResponseFrom["ROOM_EVENT"]["event"];
@@ -25,6 +27,9 @@ const ROOM_EVENT_REGISTRY: {
   },
   LOAD_AUDIO_SOURCE: (event) => {
     useGlobalStore.getState().handleLoadAudioSource(event);
+  },
+  YOUTUBE_STATE: (event) => {
+    useYouTubeStore.getState().applyState(event.state);
   },
 };
 
@@ -62,6 +67,27 @@ const SCHEDULED_ACTION_REGISTRY: {
   },
   METRONOME_CONFIG: ({ action }) => {
     useGlobalStore.getState().processMetronomeConfig(action);
+  },
+  YOUTUBE_PLAY: ({ action, serverTimeToExecute }) => {
+    useYouTubeStore.getState().handleScheduledPlay({
+      trackId: action.trackId,
+      videoId: action.videoId,
+      positionSeconds: action.positionSeconds,
+      serverTimeToExecute,
+    });
+  },
+  YOUTUBE_PAUSE: ({ action, serverTimeToExecute }) => {
+    useYouTubeStore.getState().handleScheduledPause({
+      positionSeconds: action.positionSeconds,
+      serverTimeToExecute,
+    });
+  },
+  YOUTUBE_SEEK: ({ action, serverTimeToExecute }) => {
+    useYouTubeStore.getState().handleScheduledSeek({
+      trackId: action.trackId,
+      positionSeconds: action.positionSeconds,
+      serverTimeToExecute,
+    });
   },
 };
 
@@ -171,5 +197,26 @@ export const WS_RESPONSE_REGISTRY: WebsocketResponseRegistry = {
       }
     },
     description: "Demo mode: clients with audio loaded",
+  },
+
+  [ServerActionEnum.enum.YOUTUBE_ERROR]: {
+    handle: ({ response }) => {
+      useYouTubeStore.getState().receiveError(response.message);
+    },
+    description: "YouTube request error (invalid URL, unavailable video, playlist key missing, ...)",
+  },
+
+  [ServerActionEnum.enum.ROOM_ENDED]: {
+    handle: ({ response }) => {
+      useGlobalStore.getState().setSessionEnded(response.reason, response.message);
+    },
+    description: "The room session ended (host end, cleanup, or server shutdown)",
+  },
+
+  ERROR: {
+    handle: ({ response }) => {
+      toast.error(response.message);
+    },
+    description: "Generic server error (invalid message, rate limit, permission)",
   },
 };

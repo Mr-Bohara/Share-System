@@ -26,10 +26,25 @@ const LivenessPingMessageSchema = z.object({
   type: z.literal(ServerActionEnum.enum.LIVENESS_PING),
 });
 
+// YouTube request error (invalid URL, metadata fetch failure, playlist key missing, ...)
+const YouTubeErrorMessageSchema = z.object({
+  type: z.literal(ServerActionEnum.enum.YOUTUBE_ERROR),
+  message: z.string(),
+});
+export type YouTubeErrorMessageType = z.infer<typeof YouTubeErrorMessageSchema>;
+
+// Generic error (invalid message, rate limit, missing permission)
+const ErrorMessageSchema = z.object({
+  type: z.literal("ERROR"),
+  message: z.string(),
+});
+
 export const WSUnicastSchema = z.discriminatedUnion("type", [
   NTPResponseMessageSchema,
   ScheduledActionSchema,
   MusicSearchResponseSchema,
   LivenessPingMessageSchema,
+  YouTubeErrorMessageSchema,
+  ErrorMessageSchema,
 ]);
 export type WSUnicastType = z.infer<typeof WSUnicastSchema>;

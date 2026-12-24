@@ -67,6 +67,12 @@ export class BackupManager {
         console.log(`Room ${roomId}: Restored ${roomData.chat.messages.length} chat messages`);
       }
 
+      // Restore the shared YouTube queue and playback state when present
+      if (roomData.youtube) {
+        room.restoreYouTubeState(roomData.youtube);
+        console.log(`Room ${roomId}: Restored ${roomData.youtube.queue.length} YouTube tracks`);
+      }
+
       // Always schedule cleanup on restoration because we don't know if any clients will reconnect.
       globalManager.scheduleRoomCleanup(roomId);
       return {

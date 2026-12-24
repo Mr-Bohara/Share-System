@@ -159,6 +159,11 @@ interface GlobalStateValues {
 
   // Whether nudge has been restored from server this connection (prevents re-restore on subsequent CLIENT_CHANGE)
   didRestoreNudge: boolean;
+
+  // Session end state (host ended, empty/idle cleanup, or server shutdown)
+  sessionEnded: boolean;
+  sessionEndedReason: "host" | "empty" | "idle" | "shutdown" | null;
+  sessionEndedMessage: string | null;
 }
 
 interface GlobalState extends GlobalStateValues {
@@ -208,6 +213,7 @@ interface GlobalState extends GlobalStateValues {
   resetStore: () => void;
   setReconnectionInfo: (info: { isReconnecting: boolean; currentAttempt: number; maxAttempts: number }) => void;
   setPlaybackControlsPermissions: (permissions: PlaybackControlsPermissionsType) => void;
+  setSessionEnded: (reason: "host" | "empty" | "idle" | "shutdown", message?: string) => void;
 
   // Search methods
   setSearchResults: (results: SearchResponseType | null, append?: boolean) => void;
@@ -307,6 +313,10 @@ const initialState: GlobalStateValues = {
   lowPassFreq: LOW_PASS_CONSTANTS.MAX_FREQ,
 
   didRestoreNudge: false,
+
+  sessionEnded: false,
+  sessionEndedReason: null,
+  sessionEndedMessage: null,
 };
 
 const getAudioPlayer = (state: GlobalState) => {
@@ -1278,7 +1288,10 @@ export const useGlobalStore = create<GlobalState>((set, get) => {
       const currentUser = clients.find((client) => client.clientId === clientId);
 
       if (!currentUser) {
-        throw new Error(`Current user not found in connected clients: ${clientId}`);
+        // Stale snapshot (for example during a reconnect or right after the room ends).
+        // Keep the latest client list until a snapshot that includes this device arrives.
+        set({ connectedClients: clients });
+        return;
       }
 
       // Restore nudge from server once per connection (e.g. after reconnect)
@@ -1541,6 +1554,21 @@ export const useGlobalStore = create<GlobalState>((set, get) => {
     },
     setReconnectionInfo: (info) => set({ reconnectionInfo: info }),
     setPlaybackControlsPermissions: (permissions) => set({ playbackControlsPermissions: permissions }),
+    setSessionEnded: (reason, message) => {
+      set({
+        sessionEnded: true,
+        sessionEndedReason: reason,
+        sessionEndedMessage: message ?? null,
+      });
+      const { socket } = get();
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        try {
+          socket.close();
+        } catch {
+          // already closing
+        }
+      }
+    },
 
     // Search methods
     setSearchResults: (results, append = false) => {

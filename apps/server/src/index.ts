@@ -1,5 +1,6 @@
 import { ADMIN_SECRET, IS_DEMO_MODE } from "@/demo";
 import { BackupManager } from "@/managers/BackupManager";
+import { globalManager } from "@/managers";
 import { getActiveRooms } from "@/routes/active";
 import { handleGetDefaultAudio } from "@/routes/default";
 import { handleServeAudio } from "@/routes/demoAudio";
@@ -15,15 +16,15 @@ import type { WSData } from "@/utils/websocket";
 
 // Bun.serve with WebSocket support
 const server = Bun.serve<WSData>({
-  hostname: "0.0.0.0",
-  port: 8080,
+  hostname: process.env.HOST || "0.0.0.0",
+  port: Number(process.env.PORT) || 8080,
   async fetch(req, server) {
     const start = performance.now();
     const url = new URL(req.url);
 
     // Handle CORS preflight requests
     if (req.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
 
     let response: Response;
@@ -118,7 +119,10 @@ if (IS_DEMO_MODE) {
   console.log(`🔑 Admin secret: ${ADMIN_SECRET}`);
 }
 
-if (!IS_DEMO_MODE) {
+// BeatSync Plus: room sessions are temporary and live in server memory only.
+// Periodic R2 backup/restore is off by default so room data disappears on restart.
+// Set ENABLE_PERSISTENT_BACKUP=1 only if you explicitly want the original backup behavior.
+if (!IS_DEMO_MODE && process.env.ENABLE_PERSISTENT_BACKUP === "1") {
   // Restore state from backup on startup
   BackupManager.restoreState().catch((error) => {
     console.error("Failed to restore state on startup:", error);
@@ -134,15 +138,16 @@ if (!IS_DEMO_MODE) {
   }, BACKUP_INTERVAL_MS);
 }
 
-// Simple graceful shutdown
+// Periodic maintenance: prune disconnected members after the reconnect grace period
+// and remove inactive rooms.
+globalManager.startIdleSweep();
+
+// Simple graceful shutdown: notify members, close sockets, clear memory sessions.
 const shutdown = async () => {
   console.log("\n⚠️ Shutting down...");
 
-  void server.stop(); // Stop accepting new connections
-  if (!IS_DEMO_MODE) {
-    await BackupManager.backupState(); // Save state
-  }
-
+  globalManager.shutdown(server);
+  void server.stop(true); // Stop accepting connections and close open sockets
   process.exit(0);
 };
 

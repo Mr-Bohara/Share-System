@@ -10,6 +10,7 @@ import { Suspense, useEffect } from "react";
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (IS_DEMO_MODE) return;
+    if (process.env.NEXT_PUBLIC_ENABLE_ANALYTICS !== "1") return;
     if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
       posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
         api_host: "/relay-OsR8",
@@ -42,6 +43,7 @@ function PostHogPageView() {
   const posthog = usePostHog();
 
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_ENABLE_ANALYTICS !== "1") return;
     if (pathname && posthog) {
       let url = window.origin + pathname;
       const search = searchParams.toString();

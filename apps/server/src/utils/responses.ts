@@ -2,10 +2,15 @@ import type { WSBroadcastType, WSUnicastType } from "@beatsync/shared";
 import type { ServerWebSocket } from "bun";
 import type { BunServer, WSData } from "@/utils/websocket";
 
+// Set CORS_ORIGIN to your site origin in production (for example https://listen.example.com).
+// A wildcard is the default so local development on another port keeps working.
+const corsOrigin = process.env.CORS_ORIGIN?.trim() || "*";
+
 export const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "*",
-  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Allow-Origin": corsOrigin,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  Vary: "Origin",
 };
 
 // Helper functions for common responses

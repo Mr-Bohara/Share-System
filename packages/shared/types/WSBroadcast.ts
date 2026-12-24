@@ -7,6 +7,7 @@ import {
   SetPlaybackControlsSchema,
 } from "./WSRequest";
 import { AudioSourceSchema, ChatMessageSchema, PositionSchema } from "./basic";
+import { YouTubePlaybackStateSchema } from "./youtube";
 
 // Server -> client message types (mirrors ClientActionEnum for client -> server)
 export const ServerActionEnum = z.enum([
@@ -18,6 +19,8 @@ export const ServerActionEnum = z.enum([
   "NTP_RESPONSE", // Reply to an NTP_REQUEST time sync probe
   "SEARCH_RESPONSE", // Music search results
   "LIVENESS_PING", // Liveness probe; client replies with LIVENESS_PONG
+  "YOUTUBE_ERROR", // Unicast error for a YouTube request (invalid URL, missing metadata, ...)
+  "ROOM_ENDED", // The room session was ended (host end, cleanup, or server shutdown)
 ]);
 
 // Client change
@@ -66,6 +69,13 @@ const LoadAudioSourceSchema = z.object({
 });
 export type LoadAudioSourceType = z.infer<typeof LoadAudioSourceSchema>;
 
+// YouTube shared state update (queue, current track, playback position snapshot)
+const YouTubeStateSchema = z.object({
+  type: z.literal("YOUTUBE_STATE"),
+  state: YouTubePlaybackStateSchema,
+});
+export type YouTubeStateType = z.infer<typeof YouTubeStateSchema>;
+
 const RoomEventSchema = z.object({
   type: z.literal(ServerActionEnum.enum.ROOM_EVENT),
   event: z.discriminatedUnion("type", [
@@ -74,6 +84,7 @@ const RoomEventSchema = z.object({
     SetPlaybackControlsSchema,
     ChatUpdateSchema,
     LoadAudioSourceSchema,
+    YouTubeStateSchema,
   ]),
 });
 
@@ -114,6 +125,28 @@ const LowPassConfigSchema = z.object({
 });
 export type LowPassConfigType = z.infer<typeof LowPassConfigSchema>;
 
+// YouTube scheduled playback actions (server -> client, time synchronized)
+const YouTubePlayActionSchema = z.object({
+  type: z.literal("YOUTUBE_PLAY"),
+  trackId: z.string(),
+  videoId: z.string(),
+  positionSeconds: z.number().nonnegative(),
+});
+export type YouTubePlayActionType = z.infer<typeof YouTubePlayActionSchema>;
+
+const YouTubePauseActionSchema = z.object({
+  type: z.literal("YOUTUBE_PAUSE"),
+  positionSeconds: z.number().nonnegative(),
+});
+export type YouTubePauseActionType = z.infer<typeof YouTubePauseActionSchema>;
+
+const YouTubeSeekActionSchema = z.object({
+  type: z.literal("YOUTUBE_SEEK"),
+  trackId: z.string(),
+  positionSeconds: z.number().nonnegative(),
+});
+export type YouTubeSeekActionType = z.infer<typeof YouTubeSeekActionSchema>;
+
 const StreamJobUpdateSchema = z.object({
   type: z.literal(ServerActionEnum.enum.STREAM_JOB_UPDATE),
   activeJobCount: z.number().nonnegative(),
@@ -131,6 +164,9 @@ export const ScheduledActionSchema = z.object({
     GlobalVolumeConfigSchema,
     MetronomeConfigSchema,
     LowPassConfigSchema,
+    YouTubePlayActionSchema,
+    YouTubePauseActionSchema,
+    YouTubeSeekActionSchema,
   ]),
 });
 
@@ -146,6 +182,13 @@ const DemoAudioReadyCountSchema = z.object({
 });
 export type DemoAudioReadyCountType = z.infer<typeof DemoAudioReadyCountSchema>;
 
+const RoomEndedSchema = z.object({
+  type: z.literal(ServerActionEnum.enum.ROOM_ENDED),
+  reason: z.enum(["host", "empty", "idle", "shutdown"]),
+  message: z.string().optional(),
+});
+export type RoomEndedType = z.infer<typeof RoomEndedSchema>;
+
 // Export both broadcast types
 export const WSBroadcastSchema = z.discriminatedUnion("type", [
   ScheduledActionSchema,
@@ -153,5 +196,6 @@ export const WSBroadcastSchema = z.discriminatedUnion("type", [
   StreamJobUpdateSchema,
   DemoUserCountSchema,
   DemoAudioReadyCountSchema,
+  RoomEndedSchema,
 ]);
 export type WSBroadcastType = z.infer<typeof WSBroadcastSchema>;

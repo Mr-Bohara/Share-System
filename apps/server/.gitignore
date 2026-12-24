@@ -43,3 +43,6 @@ public/audio
 dist/
 
 demo-audio/
+
+# Keep the safe example file tracked
+!.env.example

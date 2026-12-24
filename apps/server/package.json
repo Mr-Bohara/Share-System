@@ -30,11 +30,11 @@
     "@aws-sdk/client-s3": "3.1062.0",
     "@beatsync/shared": "workspace:*",
     "dotenv": "17.4.2",
-    "hono": "4.12.23",
-    "nanoid": "5.1.11",
+    "hono": "4.13.26",
+    "nanoid": "5.1.16",
     "p-limit": "7.3.0",
     "sanitize-filename": "1.6.4",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",

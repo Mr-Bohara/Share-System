@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { IS_DEMO_MODE } from "@/lib/demo";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
@@ -24,17 +24,30 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Beatsync",
+  title: {
+    default: "BeatSync Plus — Listen together, in sync",
+    template: "%s · BeatSync Plus",
+  },
   description:
-    "Turn every device into a synchronized speaker. Beatsync is an open-source music player for multi-device audio playback. Host a listening party today!",
-  keywords: ["music", "sync", "audio", "collaboration", "real-time"],
-  authors: [{ name: "Freeman Jiang" }],
+    "BeatSync Plus turns every device into one synchronized player. Share a room, queue YouTube videos, and listen or watch together in sync. Temporary rooms stay in memory only.",
+  keywords: ["music", "sync", "audio", "video", "youtube", "watch party", "collaboration", "real-time"],
+  applicationName: "BeatSync Plus",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Beatsync",
+    title: "BeatSync Plus",
   },
 };
+
+export const viewport: Viewport = {
+  themeColor: "#07070c",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+// Analytics is opt-in. Set NEXT_PUBLIC_ENABLE_ANALYTICS=1 at build time to turn it on.
+const analyticsEnabled = process.env.NEXT_PUBLIC_ENABLE_ANALYTICS === "1";
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -51,7 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <TQProvider>
             {children}
             <Toaster />
-            {!IS_DEMO_MODE && <Analytics />}
+            {analyticsEnabled && !IS_DEMO_MODE && <Analytics />}
           </TQProvider>
         </PostHogProvider>
       </body>

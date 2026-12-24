@@ -4,7 +4,9 @@ import { sendBroadcast, sendToClient, sendUnicast } from "@/utils/responses";
 import type { BunServer, WSData } from "@/utils/websocket";
 import { dispatchMessage } from "@/websocket/dispatch";
 import type { WSBroadcastType } from "@beatsync/shared";
-import { epochNow, WSRequestSchema } from "@beatsync/shared";
+import { epochNow, NTPRequestPacketSchema, WSRequestSchema } from "@beatsync/shared";
+import { getSessionConfig, SENSITIVE_ACTIONS } from "@/sessionConfig";
+import { checkRateLimit, clearRateLimitPrefix } from "@/utils/rateLimit";
 import type { ServerWebSocket } from "bun";
 
 const createClientUpdate = (roomId: string) => {
@@ -78,6 +80,9 @@ export const handleOpen = (ws: ServerWebSocket<WSData>, server: BunServer) => {
       },
     },
   });
+
+  // Send the shared YouTube queue and playback state (also used after reconnect)
+  room.getYouTubeManager().sendStateToClient(ws);
 
   sendUnicast({
     ws,
@@ -174,18 +179,16 @@ export const handleMessage = async (ws: ServerWebSocket<WSData>, message: string
     const room = globalManager.getRoom(roomId);
     room?.markClientSeen(ws.data.clientId);
 
-    // Fast path: NTP requests skip Zod validation and dispatch overhead.
+    // Fast path: NTP requests skip the full dispatcher but are still validated.
     // t1 is already captured above; t2 is captured right before ws.send()
     // to minimize server processing time contaminating the timestamps.
     if ((parsedData as { type?: string })?.type === "NTP_REQUEST") {
-      const msg = parsedData as {
-        t0: number;
-        clientRTT?: number;
-        clientCompensationMs?: number;
-        clientNudgeMs?: number;
-        probeGroupId: number;
-        probeGroupIndex: number;
-      };
+      const ntpParsed = NTPRequestPacketSchema.safeParse(parsedData);
+      if (!ntpParsed.success) {
+        ws.send(JSON.stringify({ type: "ERROR", message: "Invalid message format" }));
+        return;
+      }
+      const msg = ntpParsed.data;
 
       if (room) {
         room.processNTPRequestFrom({
@@ -210,13 +213,34 @@ export const handleMessage = async (ws: ServerWebSocket<WSData>, message: string
     }
 
     const parsedMessage = WSRequestSchema.parse(parsedData);
-    console.log(`[Room: ${roomId}] | User: ${username} | Message: ${JSON.stringify(parsedMessage)}`);
+
+    // Rate limits per device (in memory only).
+    const cfg = getSessionConfig();
+    const generalLimit = checkRateLimit(`messages:${ws.data.clientId}`, cfg.clientMessagesPer10s, 10_000);
+    if (!generalLimit.allowed) {
+      ws.send(JSON.stringify({ type: "ERROR", message: "Too many requests. Please slow down." }));
+      return;
+    }
+    if (SENSITIVE_ACTIONS.has(parsedMessage.type)) {
+      const sensitiveLimit = checkRateLimit(`sensitive:${ws.data.clientId}`, cfg.sensitiveActionsPerMinute, 60_000);
+      if (!sensitiveLimit.allowed) {
+        ws.send(JSON.stringify({ type: "ERROR", message: "Too many requests. Please wait a moment and try again." }));
+        return;
+      }
+    }
+
+    // Log only the message type. Session content (chat, links, queue) stays out of logs.
+    console.log(`[Room: ${roomId}] | User: ${username} | Message type: ${parsedMessage.type}`);
 
     // Delegate to type-safe dispatcher
     await dispatchMessage({ ws, message: parsedMessage, server });
   } catch (error) {
-    console.error("Invalid message format:", error);
-    ws.send(JSON.stringify({ type: "ERROR", message: "Invalid message format" }));
+    console.error("Invalid message format:", error instanceof Error ? error.name : "unknown");
+    try {
+      ws.send(JSON.stringify({ type: "ERROR", message: "Invalid message format" }));
+    } catch {
+      // Socket already closed
+    }
   }
 };
 
@@ -226,6 +250,8 @@ export const handleClose = (ws: ServerWebSocket<WSData>, server: BunServer) => {
 
     const { roomId, clientId } = ws.data;
     const room = globalManager.getRoom(roomId);
+    clearRateLimitPrefix(`messages:${clientId}`);
+    clearRateLimitPrefix(`sensitive:${clientId}`);
 
     if (room) {
       room.removeClient(clientId);

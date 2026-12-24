@@ -12,7 +12,7 @@ export type ResponseHandlerFunction<T = WSResponseType> = (data: { response: T; 
 
 // Handler definition map type — exhaustive over every server -> client message
 export type WebsocketResponseRegistry = {
-  [ServerAction in z.infer<typeof ServerActionEnum>]: {
+  [ServerAction in z.infer<typeof ServerActionEnum> | "ERROR"]: {
     handle: ResponseHandlerFunction<ExtractWSResponseFrom[ServerAction]>;
     description?: string;
   };
