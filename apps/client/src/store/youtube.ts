@@ -15,7 +15,7 @@ import { create } from "zustand";
 const VOLUME_STORAGE_KEY = "beatsync-youtube-device-volume";
 const DEFAULT_VOLUME = 0.8;
 const SYNC_LEAD_MS = 200;
-const DRIFT_TOLERANCE_SECONDS = 1.5;
+const DRIFT_TOLERANCE_SECONDS = 0.35;
 /** Wait so a following scheduled play/pause/seek can cancel a state-only reconcile. */
 const STATE_RECONCILE_DELAY_MS = 80;
 /** Ignore further drift seeks briefly after a seek, so buffering cannot loop. */

@@ -2,7 +2,7 @@ import type { ExtractWSRequestFrom } from "@beatsync/shared";
 import { parseYouTubeUrl } from "@beatsync/shared";
 import { sendUnicast } from "@/utils/responses";
 import type { HandlerFunction } from "@/websocket/types";
-import { requireRoom } from "@/websocket/middlewares";
+import { requireCanMutate } from "@/websocket/middlewares";
 import { addPlaylistToRoom } from "@/youtube/addPlaylist";
 import { fetchVideoMetadata } from "@/youtube/metadata";
 
@@ -19,7 +19,7 @@ export const handleYtAddVideo: HandlerFunction<ExtractWSRequestFrom["YT_ADD_VIDE
   message,
   server,
 }) => {
-  const { room } = requireRoom(ws);
+  const { room } = requireCanMutate(ws);
   const parsed = parseYouTubeUrl(message.url);
 
   if (!parsed.ok) {
