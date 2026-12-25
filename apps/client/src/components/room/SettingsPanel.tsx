@@ -27,8 +27,9 @@ export const SettingsPanel = () => {
   const socket = useGlobalStore((state) => state.socket);
   const sessionEnded = useGlobalStore((state) => state.sessionEnded);
   const isHost = currentUser?.isAdmin || false;
-  const [confirmEnd, setConfirmEnd] = useState(false);
+    const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleEndSession = () => {
     if (!socket || socket.readyState !== WebSocket.OPEN || ending) return;
@@ -82,12 +83,25 @@ export const SettingsPanel = () => {
         <div className="mx-4 my-1 h-px bg-white/[0.06]" />
         <GlobalVolumeControl isMobile />
         <div className="mx-4 my-1 h-px bg-white/[0.06]" />
-        <LowPassControl isMobile />
-        <div className="mx-4 my-1 h-px bg-white/[0.06]" />
-        <div className="px-4 pt-3">
-          <p className="brand-eyebrow mb-2">Timing nudge & metronome</p>
-          <NudgeControl />
-        </div>
+        <button
+          type="button"
+          className="flex w-full items-center justify-between px-4 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+          onClick={() => setShowAdvanced((value) => !value)}
+          aria-expanded={showAdvanced}
+        >
+          <span>Advanced / Lab tools</span>
+          <span>{showAdvanced ? "Hide" : "Show"}</span>
+        </button>
+        {showAdvanced ? (
+          <>
+            <LowPassControl isMobile />
+            <div className="mx-4 my-1 h-px bg-white/[0.06]" />
+            <div className="px-4 pt-3">
+              <p className="brand-eyebrow mb-2">Timing nudge & metronome</p>
+              <NudgeControl />
+            </div>
+          </>
+        ) : null}
       </section>
 
       {/* Temporary session note */}
